@@ -34,6 +34,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import apiClient from '@/api';
 import langStore from '@/stores/langStore.js';
 import { sidePanelStore } from '@/stores/sidePanelStore.js';
+import { handleError } from '@/utils/errorHandler';
 
 const props = defineProps({ onSaveSuccess: Function });
 const emit = defineEmits(['close']);
@@ -49,7 +50,10 @@ async function invite() {
     if (props.onSaveSuccess) props.onSaveSuccess();
     emit('close');
   } catch (e) {
-    console.error('Failed to invite member:', e);
+    handleError(e, {
+      context: 'invite team member',
+      showToUser: true
+    });
   }
 }
 

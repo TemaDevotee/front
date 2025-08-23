@@ -176,6 +176,7 @@ import langStore from '@/stores/langStore.js'
 import WorkspaceSwitcher from '@/components/WorkspaceSwitcher.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { workspaceStore } from '@/stores/workspaceStore'
+import { handleError } from '@/utils/errorHandler'
 
 const account = ref({ name: '', email: '', plan: '', team: [] })
 const dangerOpen = ref(false)
@@ -187,7 +188,10 @@ async function fetchAccount() {
     const res = await apiClient.get('/account')
     account.value = res.data
   } catch (e) {
-    console.error(e)
+    handleError(e, {
+      context: 'fetch account data',
+      showToUser: true
+    })
   }
 }
 onMounted(fetchAccount)
@@ -248,7 +252,10 @@ function logout() {
     localStorage.clear()
     sessionStorage.clear()
   } catch (e) {
-    console.warn('Error clearing storage on logout', e)
+    handleError(e, {
+      context: 'logout storage cleanup',
+      showToUser: false
+    })
   }
   // Navigate to the login page. Using window.location to bypass SPA routing
   window.location.href = '/login.html'

@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { showToast } from '@/stores/toastStore'
+import langStore from '@/stores/langStore'
 
 const STORAGE_KEY = 'app.state.v2'
 
@@ -34,7 +35,7 @@ function loadState() {
         __version: 2,
       }
     } catch (e) {
-      console.warn('Failed to parse state', e)
+      // Silently handle parsing errors and reset to default state
     }
   }
   const def = createDefaultWorkspace()
@@ -72,7 +73,7 @@ function createWorkspace() {
   state.chatsByWs[ws.id] = []
   state.teamsByWs[ws.id] = []
   switchWorkspace(ws.id)
-  showToast(`Workspace "${ws.name}" создан`, 'success')
+  showToast(langStore.t('workspaceCreated', { name: ws.name }), 'success')
   return ws
 }
 

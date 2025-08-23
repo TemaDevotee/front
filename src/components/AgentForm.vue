@@ -119,6 +119,14 @@
         </div>
       </footer>
     </form>
+    
+    <!-- Confirmation dialogs -->
+    <ConfirmDialog
+      v-if="dialog"
+      v-bind="dialog"
+      @confirm="dialog.onConfirm"
+      @cancel="dialog = null"
+    />
   </div>
 </template>
 
@@ -127,6 +135,8 @@ import { ref, onMounted, computed, watch, onUnmounted } from 'vue';
 import apiClient from '../api';
 import langStore from '@/stores/langStore.js';
 import { sidePanelStore } from '@/stores/sidePanelStore.js';
+import { handleError } from '@/utils/errorHandler';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 
 const props = defineProps({
   agentId: String,
@@ -139,6 +149,7 @@ const knowledgeGroups = ref([]);
 const selectedKnowledgeIds = ref([]);
 const llmModels = ref([]);
 const loading = ref(true);
+const dialog = ref(null);
 
 const isEditing = computed(() => !!props.agentId);
 
@@ -185,7 +196,12 @@ async function fetchData() {
             initialAgentSnapshot = JSON.parse(JSON.stringify(agent.value));
             initialKnowledgeSnapshot = [];
         }
-    } catch (e) { console.error("Failed to load form data:", e); }
+    } catch (e) {
+        handleError(e, {
+            context: 'load agent form data',
+            showToUser: true
+        });
+    }
     finally { loading.value = false; }
 }
 
@@ -201,22 +217,36 @@ const saveAgent = async () => {
             props.onSaveSuccess();
         }
         emit('close');
-    } catch (e) { console.error("Failed to save agent:", e); }
+    } catch (e) {
+        handleError(e, {
+            context: 'save agent',
+            showToUser: true
+        });
+    }
 };
 
 const handleDelete = async () => {
-    const msg = `${langStore.t('delete')} \"${agent.value.name}\"?`;
-    if (confirm(msg)) {
-        try {
-            await apiClient.delete(`/agents/${props.agentId}`);
-            if (props.onSaveSuccess) {
-                props.onSaveSuccess();
+    dialog.value = {
+        title: langStore.t('deleteAgent'),
+        body: `${langStore.t('delete')} "${agent.value.name}"?`,
+        confirmLabel: langStore.t('delete'),
+        cancelLabel: langStore.t('cancel'),
+        onConfirm: async () => {
+            dialog.value = null;
+            try {
+                await apiClient.delete(`/agents/${props.agentId}`);
+                if (props.onSaveSuccess) {
+                    props.onSaveSuccess();
+                }
+                emit('close');
+            } catch (e) {
+                handleError(e, {
+                    context: 'delete agent',
+                    showToUser: true
+                });
             }
-            emit('close');
-        } catch (e) {
-            console.error('Failed to delete agent', e);
         }
-    }
+    };
 };
 
 // Check for unsaved changes by comparing the current agent and knowledge IDs
@@ -234,21 +264,37 @@ function hasUnsavedChanges() {
 
 function maybeClose() {
     if (hasUnsavedChanges()) {
-        if (confirm(langStore.t('unsavedChanges'))) {
-            emit('close');
-        }
+        dialog.value = {
+            title: langStore.t('unsavedChanges'),
+            body: langStore.t('unsavedChangesConfirm'),
+            confirmLabel: langStore.t('discard'),
+            cancelLabel: langStore.t('cancel'),
+            onConfirm: () => {
+                dialog.value = null;
+                emit('close');
+            }
+        };
     } else {
         emit('close');
     }
 }
 
 // Register a beforeClose hook on mount so that navigating away via the
-// backdrop or pressing Esc triggers an unsaved changes prompt.  The hook
-// returns a boolean: returning false cancels the close.
+// backdrop or pressing Esc triggers an unsaved changes prompt.
 onMounted(() => {
     sidePanelStore.beforeClose = () => {
         if (hasUnsavedChanges()) {
-            return confirm(langStore.t('unsavedChanges'));
+            dialog.value = {
+                title: langStore.t('unsavedChanges'),
+                body: langStore.t('unsavedChangesConfirm'),
+                confirmLabel: langStore.t('discard'),
+                cancelLabel: langStore.t('cancel'),
+                onConfirm: () => {
+                    dialog.value = null;
+                    sidePanelStore.close();
+                }
+            };
+            return false; // Cancel the close
         }
         return true;
     };

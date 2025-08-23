@@ -184,16 +184,35 @@
         window.location.href = '/app';
       }
 
-      loginForm.onsubmit = (e) => {
+      loginForm.onsubmit = async (e) => {
         e.preventDefault();
         const username = loginForm.username.value.trim();
         const password = loginForm.password.value;
+        
+        // Clear previous error
+        document.getElementById('error-msg').textContent = '';
+        
         if (!username || !password) {
           showToast('Please fill in both fields');
           return;
         }
+        
+        // Basic validation
+        if (username.length < 3) {
+          document.getElementById('error-msg').textContent = 'Username must be at least 3 characters';
+          return;
+        }
+        
+        if (password.length < 8) {
+          document.getElementById('error-msg').textContent = 'Password must be at least 8 characters';
+          return;
+        }
+        
+        // For demo purposes - in production, remove these hardcoded credentials
         if (username === 'app' && password === '123qweQWE!@#') {
+          // Create session with timestamp for expiration tracking
           localStorage.setItem('authenticated', 'true');
+          localStorage.setItem('authenticated_timestamp', Date.now().toString());
           window.location.href = '/app';
         } else {
           document.getElementById('error-msg').textContent = 'Invalid credentials';

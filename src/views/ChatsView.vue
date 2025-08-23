@@ -105,6 +105,7 @@ import { useRouter } from 'vue-router';
 import apiClient from '@/api';
 import PageHeader from '@/components/PageHeader.vue';
 import langStore from '@/stores/langStore';
+import { handleError } from '@/utils/errorHandler';
 
 const router = useRouter();
 const chats = ref([]);
@@ -119,7 +120,10 @@ const fetchChats = async () => {
     const res = await apiClient.get('/chats');
     chats.value = res.data;
   } catch (e) {
-    console.error(e);
+    handleError(e, {
+      context: 'fetch chats',
+      showToUser: true
+    });
   } finally {
     loading.value = false;
   }
@@ -166,7 +170,8 @@ onMounted(() => {
       openGroups.value = JSON.parse(saved);
     }
   } catch (e) {
-    console.warn('Failed to restore chat accordion state from sessionStorage', e);
+    // Silently ignore errors when restoring accordion state
+    openGroups.value = {};
   }
 });
 
@@ -175,7 +180,7 @@ const persistOpenGroups = () => {
   try {
     sessionStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(openGroups.value));
   } catch (e) {
-    console.warn('Failed to persist chat accordion state', e);
+    // Silently ignore errors when persisting accordion state
   }
 };
 

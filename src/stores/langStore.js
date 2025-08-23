@@ -196,7 +196,14 @@ const messages = {
     invitationCancelFailed: 'Failed to cancel invitation',
     accountDeletedMsg: 'Account deleted',
     accountDeleteFailed: 'Failed to delete account',
-    transferComingSoon: 'Transfer ownership feature coming soon!'
+    transferComingSoon: 'Transfer ownership feature coming soon!',
+    // Workspace and additional messages
+    workspaceCreated: 'Workspace "{name}" created',
+    loading: 'Loading...',
+    saving: 'Saving...',
+    deleteGroup: 'Delete Group',
+    unsavedChangesConfirm: 'You have unsaved changes. Are you sure you want to discard them?',
+    discard: 'Discard'
   },
   ru: {
     welcome: 'С возвращением',
@@ -382,7 +389,14 @@ const messages = {
     invitationCancelFailed: 'Не удалось отменить приглашение',
     accountDeletedMsg: 'Аккаунт удалён',
     accountDeleteFailed: 'Не удалось удалить аккаунт',
-    transferComingSoon: 'Функция передачи владения скоро будет доступна!'
+    transferComingSoon: 'Функция передачи владения скоро будет доступна!',
+    // Workspace and additional messages
+    workspaceCreated: 'Рабочее пространство "{name}" создано',
+    loading: 'Загрузка...',
+    saving: 'Сохранение...',
+    deleteGroup: 'Удалить группу',
+    unsavedChangesConfirm: 'У вас есть несохранённые изменения. Отменить их?',
+    discard: 'Отменить'
   }
 };
 
@@ -394,10 +408,19 @@ const store = reactive({
     store.current = lang;
     localStorage.setItem('lang', lang);
   },
-  // Стрелочная функция не зависит от this и использует замыкание на store
-  t: (key) => {
+  // Enhanced translation function with parameter support
+  t: (key, params = {}) => {
     const dict = store.messages[store.current] || store.messages.en;
-    return dict[key] ?? store.messages.en[key] ?? key;
+    let text = dict[key] ?? store.messages.en[key] ?? key;
+    
+    // Replace parameters in the text using {paramName} syntax
+    if (typeof text === 'string' && Object.keys(params).length > 0) {
+      text = text.replace(/\{(\w+)\}/g, (match, paramName) => {
+        return params[paramName] !== undefined ? params[paramName] : match;
+      });
+    }
+    
+    return text;
   }
 });
 

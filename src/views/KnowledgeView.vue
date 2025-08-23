@@ -52,6 +52,7 @@
                 </div>
                 <div
                   v-if="activeMenuId === group.id"
+                  v-click-outside:'.action-btn'="closeMenu"
                   class="absolute right-0 mt-2 w-32 bg-secondary border border-default rounded-lg shadow-lg z-50 group-menu"
                 >
                   <button
@@ -67,22 +68,33 @@
         </table>
       </div>
     </div>
+    
+    <!-- Confirmation dialog -->
+    <ConfirmDialog
+      v-if="dialog"
+      v-bind="dialog"
+      @confirm="dialog.onConfirm"
+      @cancel="dialog = null"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import apiClient from '@/api';
 import PageHeader from '@/components/PageHeader.vue';
 import SkeletonLoader from '@/components/SkeletonLoader.vue';
 import KnowledgeGroupForm from '@/components/KnowledgeGroupForm.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import { sidePanelStore } from '@/stores/sidePanelStore';
 import langStore from '@/stores/langStore';
+import { handleError } from '@/utils/errorHandler';
 
 const router = useRouter();
 const groups = ref([]);
 const loading = ref(true);
+const dialog = ref(null);
 
 // Track which group's menu is open.  Only one menu is shown at a time.
 const activeMenuId = ref(null);
@@ -90,15 +102,10 @@ const toggleMenu = (id) => {
   activeMenuId.value = activeMenuId.value === id ? null : id;
 };
 
-// Close menu when clicking outside of any group menu or action button
-function handleClickOutside(event) {
-  const target = event.target;
-  const menu = target.closest('.group-menu');
-  const actionBtn = target.closest('.action-btn');
-  if (!menu && !actionBtn) {
-    activeMenuId.value = null;
-  }
-}
+// Close menu when clicking outside
+const closeMenu = () => {
+  activeMenuId.value = null;
+};
 
 const fetchGroups = async () => {
   loading.value = true;
@@ -106,7 +113,10 @@ const fetchGroups = async () => {
     const response = await apiClient.get('/knowledge_groups');
     groups.value = response.data;
   } catch (e) {
-    console.error('Failed to load knowledge groups:', e);
+    handleError(e, {
+      context: 'fetch knowledge groups',
+      showToUser: true
+    });
   } finally {
     loading.value = false;
   }
@@ -114,28 +124,29 @@ const fetchGroups = async () => {
 
 onMounted(fetchGroups);
 
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside);
-});
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside);
-});
-
 const openCreateForm = () => {
   sidePanelStore.open(KnowledgeGroupForm, { onSaveSuccess: fetchGroups });
 };
 
 const confirmDeleteGroup = async (group) => {
-  const message = `${langStore.t('delete')} "${group.name}"?`;
-  if (confirm(message)) {
-    try {
-      await apiClient.delete(`/knowledge_groups/${group.id}`);
-      await fetchGroups();
-    } catch (e) {
-      console.error('Failed to delete group:', e);
+  dialog.value = {
+    title: langStore.t('deleteGroup'),
+    body: `${langStore.t('delete')} "${group.name}"?`,
+    confirmLabel: langStore.t('delete'),
+    cancelLabel: langStore.t('cancel'),
+    onConfirm: async () => {
+      dialog.value = null;
+      try {
+        await apiClient.delete(`/knowledge_groups/${group.id}`);
+        await fetchGroups();
+      } catch (e) {
+        handleError(e, {
+          context: 'delete knowledge group',
+          showToUser: true
+        });
+      }
     }
-  }
+  };
 };
 
 const goToGroup = (id) => {

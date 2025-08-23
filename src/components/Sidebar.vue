@@ -28,7 +28,7 @@
     </div>
 
     <!-- Navigation: без Dashboard -->
-    <nav id="sidebar-navigation" class="flex-1 mt-4" aria-label="Primary">
+    <nav id="sidebar-navigation" class="flex-1 mt-4" aria-label="Primary navigation" role="navigation">
       <router-link
         v-for="item in navItems"
         :key="item.to"
@@ -39,9 +39,12 @@
         ]"
         :title="collapsed ? t(item.key) : ''"
         :aria-current="isActiveRoute(item.to) ? 'page' : undefined"
+        :aria-label="t(item.key)"
+        role="menuitem"
+        tabindex="0"
       >
         <!-- icon -->
-        <span class="material-icons">{{ item.icon }}</span>
+        <span class="material-icons" aria-hidden="true">{{ item.icon }}</span>
         <!-- label only when not collapsed -->
         <span v-if="!collapsed" class="label ml-3">{{ t(item.key) }}</span>
       </router-link>
@@ -67,18 +70,23 @@
         <button
           @click="themeStore.toggleDarkMode()"
           :title="themeStore.isDarkMode ? t('lightMode') : t('darkMode')"
+          :aria-label="themeStore.isDarkMode ? t('lightMode') : t('darkMode')"
           class="h-10 w-10 p-2 rounded-full hover-bg-effect text-muted transition-colors flex items-center justify-center"
+          type="button"
         >
-          <span class="material-icons">
+          <span class="material-icons" aria-hidden="true">
             {{ themeStore.isDarkMode ? 'dark_mode' : 'light_mode' }}
           </span>
         </button>
         <a
           href="/login.html"
           :title="t('logout')"
+          :aria-label="t('logout')"
           class="h-10 w-10 p-2 rounded-full hover-bg-effect text-muted transition-colors flex items-center justify-center"
+          role="button"
+          tabindex="0"
         >
-          <span class="material-icons">logout</span>
+          <span class="material-icons" aria-hidden="true">logout</span>
         </a>
       </div>
     </div>

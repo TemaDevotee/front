@@ -441,8 +441,13 @@ const defaultDb = {
   ]
 };
 
-// Deep clone utility to avoid accidental mutations of defaultDb
+// Optimized deep clone utility - uses structuredClone when available for better performance
 function clone(obj) {
+  // Use native structuredClone if available (modern browsers)
+  if (typeof structuredClone !== 'undefined') {
+    return structuredClone(obj);
+  }
+  // Fallback to JSON parse/stringify for older browsers
   return JSON.parse(JSON.stringify(obj));
 }
 
@@ -453,7 +458,8 @@ function loadDb() {
     try {
       return JSON.parse(stored);
     } catch (e) {
-      console.warn('Failed to parse stored database, resetting to defaults.', e);
+      // Silently reset to defaults if parsing fails
+      // In production, this could be logged to an error reporting service
     }
   }
   const fresh = clone(defaultDb);

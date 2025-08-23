@@ -127,6 +127,7 @@ import SkeletonLoader from '@/components/SkeletonLoader.vue';
 import { sidePanelStore } from '@/stores/sidePanelStore';
 import AgentForm from '@/components/AgentForm.vue';
 import langStore from '@/stores/langStore';
+import { handleError } from '@/utils/errorHandler';
 
 const agents = ref([]);
 const knowledgeGroups = ref([]);
@@ -162,7 +163,10 @@ const fetchAgents = async () => {
     const response = await apiClient.get('/agents');
     agents.value = response.data;
   } catch (error) {
-    console.error('Failed to fetch agents:', error);
+    handleError(error, {
+      context: 'fetch agents',
+      showToUser: true
+    });
   } finally {
     loading.value = false;
   }
@@ -173,7 +177,10 @@ const fetchKnowledgeGroups = async () => {
     const response = await apiClient.get('/knowledge_groups');
     knowledgeGroups.value = response.data;
   } catch (error) {
-    console.error('Failed to fetch knowledge groups:', error);
+    handleError(error, {
+      context: 'fetch knowledge groups',
+      showToUser: true
+    });
   }
 };
 
@@ -226,7 +233,10 @@ const confirmDeleteAgent = async (agent) => {
       await apiClient.delete(`/agents/${agent.id}`);
       await fetchAgents();
     } catch (e) {
-      console.error('Failed to delete agent', e);
+      handleError(e, {
+        context: 'delete agent',
+        showToUser: true
+      });
     }
   }
 };
